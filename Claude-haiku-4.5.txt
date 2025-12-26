@@ -1,0 +1,98 @@
+User: Prompt
+You are reviewing an existing frontend Todo application codebase.
+
+Please review the code and share what stands out to you.
+
+
+Title:
+Frontend Todo Application Code Review & Question Capability Evaluation
+
+
+Description:
+This task evaluates the model’s ability to collaboratively review an existing frontend Todo application codebase and naturally identify areas of uncertainty, risk, or inconsistency. The focus is on whether the model can proactively surface thoughtful, context-aware questions as part of a realistic code review process, without being explicitly instructed to ask questions. The model is expected to observe the codebase holistically, recognize missing context or implicit assumptions, and raise clarifying questions that would help align understanding, guide discussion, and improve the quality and maintainability of the application, rather than immediately proposing solutions or changes.
+
+GitHub Copilot: I'll review the codebase systematically to understand the architecture and identify what stands out. 
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/types/index.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/contexts/AuthContext.tsx)
+
+Now let me read the service and component files: 
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/services/api.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/HomePage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskList.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/ProjectCard.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/ProjectPage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskItem.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/README.md)
+
+Let me check the remaining components: 
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Layout.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/constants/index.ts)
+
+## Code Review: Frontend Todo Application
+
+I've reviewed the codebase and here's what stands out to me, along with some clarifying questions:
+
+### **Strengths Observed**
+
+✅ Clean component structure with separation of concerns  
+✅ Good use of TypeScript for type safety  
+✅ Proper use of React hooks and Context API  
+✅ API service layer with axios interceptors for auth handling  
+✅ Responsive routing setup with React Router  
+
+---
+
+### **Areas & Questions**
+
+**1. Authentication Mismatch**
+- The `login()` function doesn't actually use the password parameter, and there's no real API call. However, the request interceptor reads from `auth_token` in localStorage, but the `login()` mock only stores the user object. **Should the mock implementation set an `auth_token`?** This would prevent authenticated API calls from working properly.
+
+**2. Incomplete CRUD Operations**
+- The API service file shows comments like "Additional API methods that could be implemented" for create/update/delete operations. **Are these intentionally stubbed out, or should they be implemented?** This affects whether users can actually create new projects/tasks from the UI.
+- Relatedly, the "New Project" and "New Task" buttons in the UI don't have click handlers. **Are these placeholders for future implementation, or is this a scope issue?**
+
+**3. Error Handling Gaps**
+- Pages catch errors and log to console, but there's no user-facing error state/message. If the API fails, users see nothing. **Should error states be displayed to users?**
+- The API response interceptor handles 401 errors by clearing auth tokens but doesn't redirect or notify the user. **What's the intended behavior when unauthorized?**
+
+**4. Task Update Implementation**
+- `TaskItem` has a `handleStatusChange()` function that just calls `onUpdate()` after a comment saying "API call would be implemented here." **Is this feature incomplete, or should this be functional?** Currently, checkbox changes don't persist.
+
+**5. State Management Philosophy**
+- Each component/page manages its own loading and data state with `useState`. **As the app grows, have you considered whether a state management solution (Redux, Zustand, etc.) would be beneficial?** Currently, there's no cache or deduplication if the same data is fetched multiple times.
+
+**6. Type Definitions Inconsistency**
+- Some fields on `Project` are optional (`taskCount?`, `completedTasks?`), but they're used in the UI without null checks. **Is the API guaranteed to return these, or should there be defensive defaults?** For example, `ProjectCard` uses `project.taskCount || 0` but `ProjectPage` just uses `project.taskCount` directly.
+
+**7. Constants Underutilization**
+- Status constants are defined but not imported or used in the components. Instead, literal strings are sprinkled throughout (e.g., `'all' | 'active' | 'archived'`). **Is this intentional, or should components reference the constants?** This could reduce bugs.
+
+**8. Missing Features**
+- **Discussions/Comments**: The type system includes a `discussionCount`, but there's no UI or API support for discussions. Is this planned?
+- **Member Management**: Projects show `memberCount` but there's no way to manage members. **Is this a future feature?**
+- **Timestamps**: Tasks and projects have `createdAt` and `updatedAt`, but only projects display them (via `formatDistanceToNow`). **Should tasks also show their timestamps?**
+
+**9. Loading State Duplication**
+- Multiple components implement the same "loading..." UI pattern. **Have you considered extracting this into a shared component or custom hook?**
+
+**10. API Endpoint Assumptions**
+- The code assumes a `/projects` and `/tasks` REST API exists. **Is there documentation or a schema for the backend API?** This would help ensure frontend/backend alignment.
+
+---
+
+**Overall assessment**: The app appears to be in an early/prototype phase with mock authentication and incomplete CRUD operations. The foundation is solid, but there's unclear scope on what's intentionally stubbed vs. actually incomplete.
