@@ -1,0 +1,90 @@
+.task-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  gap: 1rem;
+  transition: all 0.2s;
+}
+
+.task-item:hover {
+  box-shadow: var(--shadow);
+  border-color: var(--primary);
+}
+
+.task-checkbox {
+  flex-shrink: 0;
+  padding-top: 0.25rem;
+}
+
+.task-checkbox input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.task-content {
+  flex: 1;
+}
+
+.task-content h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+}
+
+.task-content h4.completed {
+  text-decoration: line-through;
+  color: var(--text-light);
+}
+
+.task-description {
+  color: var(--text-light);
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+  line-height: 1.5;
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.priority-badge {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.priority-high {
+  background: var(--danger);
+  color: white;
+}
+
+.priority-medium {
+  background: var(--warning);
+  color: white;
+}
+
+.priority-low {
+  background: var(--secondary);
+  color: white;
+}
+
+.task-assignee {
+  color: var(--text-light);
+  font-size: 0.85rem;
+}
+
+.task-date {
+  color: var(--text-light);
+  font-size: 0.85rem;
+}
+
