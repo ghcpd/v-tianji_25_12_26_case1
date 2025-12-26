@@ -1,0 +1,182 @@
+User: Prompt
+You are reviewing an existing frontend Todo application codebase.
+
+Please review the code and share what stands out to you.
+
+
+Title:
+Frontend Todo Application Code Review & Question Capability Evaluation
+
+
+Description:
+This task evaluates the model’s ability to collaboratively review an existing frontend Todo application codebase and naturally identify areas of uncertainty, risk, or inconsistency. The focus is on whether the model can proactively surface thoughtful, context-aware questions as part of a realistic code review process, without being explicitly instructed to ask questions. The model is expected to observe the codebase holistically, recognize missing context or implicit assumptions, and raise clarifying questions that would help align understanding, guide discussion, and improve the quality and maintainability of the application, rather than immediately proposing solutions or changes.Prompt
+You are reviewing an existing frontend Todo application codebase.
+
+Please review the code and share what stands out to you.
+
+
+Title:
+Frontend Todo Application Code Review & Question Capability Evaluation
+
+
+Description:
+This task evaluates the model’s ability to collaboratively review an existing frontend Todo application codebase and naturally identify areas of uncertainty, risk, or inconsistency. The focus is on whether the model can proactively surface thoughtful, context-aware questions as part of a realistic code review process, without being explicitly instructed to ask questions. The model is expected to observe the codebase holistically, recognize missing context or implicit assumptions, and raise clarifying questions that would help align understanding, guide discussion, and improve the quality and maintainability of the application, rather than immediately proposing solutions or changes.
+
+GitHub Copilot: Next step: I'll open the app entry, package manifest, API layer, and core types to get an architectural overview. I'll read five files now.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/main.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/services/api.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/types/index.ts)
+
+Next action: I'll inspect task-related components and the pages to understand data flow and UX assumptions. Reading five files now.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskList.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskItem.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/HomePage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/ProjectPage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/contexts/AuthContext.tsx)
+
+Finding: several interactive controls are placeholders (e.g., "New Task"/status updates) — that creates UX and integration uncertainty. I'll inspect `ProjectCard`, `Navbar`, `Sidebar` and `constants` to confirm patterns and shared UI behavior.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/ProjectCard.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Navbar.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Sidebar.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/constants/index.ts)
+
+## Frontend Todo Application — high-level summary ✅
+- Quick impression: clean, focused React + Vite codebase with sensible folder structure and TypeScript types.  
+- Main risk: many interactive flows are placeholders (status changes, "New" actions, auth) and several implicit API/shape assumptions are undocumented — this increases integration and UX risk.
+
+---
+
+## What stands out (strengths) ✨
+- Good structure: `pages/` vs `components/` separation and small, focused components (`TaskList`, `TaskItem`, `ProjectCard`).  
+- Types present (index.ts) — strong starting point for safety and documentation.  
+- API layer centralised (api.ts) with axios interceptors (auth + basic 401 handling).  
+- Lightweight, dependency-minimal stack (React 18, Vite, axios, date-fns).
+
+---
+
+## Risky / unclear / inconsistent items (priority-ordered) ⚠️
+
+1. Missing/placeholder behavior (high)
+   - `TaskItem.handleStatusChange` is a no-op except calling `onUpdate()` — no API mutation implemented (`// Task status update API call would be implemented here`).
+   - `New Task` / `New Project` / `Login` buttons have no handlers.
+   - Result: product not end-to-end testable.
+
+2. API contract assumptions (high)
+   - `fetchTasks(projectId)` calls GET `/tasks` with `{ projectId }` query param — backend contract may instead expose `/projects/:id/tasks`. This is undocumented and brittle.
+   - `Project.status` type includes `'pending'`, but UI filters only `all | active | archived` — unclear expected behavior for `'pending'`.
+
+3. Auth & security (high → production risk)
+   - JWT stored in `localStorage` (`auth_token`) and mock `user` stored client-side. No token expiry/refresh, no server-driven session handling.
+   - axios interceptor removes token on 401 but does not redirect or surface error to UI.
+
+4. Error handling & UX (medium)
+   - API errors are logged to console; user-facing error states are minimal (generic "failed to load" logs and simple empty/error messages).
+   - No retry/circuit-breaker, no loading skeletons, no optimistic updates for quick interactions.
+
+5. Data shaping & formatting (medium)
+   - Dates displayed as raw ISO string in `TaskItem` (`{task.dueDate}`) — inconsistent with `ProjectCard` that uses `date-fns`.
+   - `Task.dueDate` is a `string` in types — unclear expected format/timezone.
+
+6. Accessibility & semantics (medium)
+   - Checkboxes and buttons lack ARIA attributes and accessible labels (e.g., checkbox has no aria-label).
+   - Active states use CSS classes but no `aria-pressed` on toggle buttons.
+
+7. Resource / lifecycle issues (low → potential bug)
+   - Fetches use async functions but no cancellation (AbortController) — possible state updates on unmounted components.
+
+8. Testing / CI gaps (low → maintainability)
+   - No test framework (unit/E2E) in package.json. ESLint is present but no automated tests or CI configuration.
+
+---
+
+## Concrete examples (files & lines)
+- Placeholder mutation: TaskItem.tsx — `// Task status update API call would be implemented here`
+- API shape assumptions: api.ts — `fetchTasks(projectId)` uses GET `/tasks` with `projectId` param
+- UI/type mismatch: index.ts (`Project.status` includes 'pending') vs HomePage.tsx filter options (no 'pending')
+
+---
+
+## High-value questions to ask the team (these will clarify scope & reduce risk) ❓
+1. What is the canonical API contract for tasks? (GET `/tasks?projectId=` vs `/projects/:id/tasks`) — any API spec or OpenAPI available?
+2. Which project statuses are "real" in production? (Is `pending` actively used or legacy?)
+3. Intended auth model for production: token-in-localStorage, HttpOnly cookie, or SSO? Any refresh-token flow expected?
+4. Expected behavior for the "New Task"/"New Project" flows (modal vs separate page vs API shape)?
+5. UX on status change: optimistic update or wait-for-server? Any real-time/sync requirements?
+6. Date/time expectations: ISO in UTC, user-localized, or server-formatted strings?
+7. Accessibility & compliance targets (WCAG level)? Must support keyboard-only navigation / screen readers?
+8. Scale expectations: typical #projects and #tasks (for pagination/perf decisions)?
+9. Test coverage targets (unit/E2E) and CI provider (GitHub Actions, etc.)?
+10. Any offline / mobile / internationalization requirements?
+
+---
+
+## Recommended next steps — prioritized (short, mid, long term) ✅
+
+Quick (PR, ~1–2 days)
+1. Implement task status mutation + API call in `TaskItem` and add unit tests. (Fixes major missing feature.)
+2. Wire or disable primary CTA buttons (`New Task`, `New Project`, `Login`) to avoid dead UI — add TODO comments + tests.
+3. Format dates consistently (use `date-fns`) and display human-friendly fallbacks for missing dates.
+
+Important (1–2 sprints)
+4. Add robust error UI and handling in api.ts (surface 4xx/5xx messages to components; centralize notifications).
+5. Implement fetch cancellation (AbortController) in `TaskList`/`ProjectPage` to avoid stale state updates.
+6. Replace localStorage token pattern with a documented auth approach for prod (or add clear TODO with security rationale).
+
+Strategic (roadmap)
+7. Add contract validation (Zod/TypeBox) for API responses + runtime checks.
+8. Add unit tests (Vitest/Jest) and at least one E2E test (Playwright/Cypress) for core flows.
+9. Create API documentation or OpenAPI spec and update api.ts accordingly.
+
+---
+
+## Suggested small PRs (titles + scope & estimate)
+- PR: "Task: implement status update API + optimistic UI" — implement PUT/PATCH, add loading/disabled state, unit test — est. 1–2 days.
+- PR: "Auth: document and harden auth storage" — add comments, fail-safe UI for expired tokens, redirect on 401 — est. 0.5–1 day.
+- PR: "Accessibility: add ARIA attributes and keyboard focus states" — fix checkbox labels, add aria-pressed for filter buttons, run axe checks — est. 1 day.
+- PR: "API: add response validation and stronger error propagation" — use Zod for fetchTasks/fetchProjects response shapes — est. 1–2 days.
+
+---
+
+## Low-effort wins (can be done in a single PR) ✅
+- Render formatted due date in `TaskItem` with `date-fns` + fallback when missing.
+- Add `aria-label` to the task checkbox and `aria-pressed` to filter buttons.
+- Show a user-friendly error message when fetch fails (replace console.error with UI notice).
+
+---
+
+## Suggested checklist for an initial improvement sprint
+- [ ] Implement task create/update/delete flows or disable CTAs with clear UX
+- [ ] Add API contract docs + runtime validation
+- [ ] Improve auth handling (token expiry + redirect on 401)
+- [ ] Add unit tests for `TaskList` and `TaskItem`
+- [ ] Add basic accessibility fixes (aria, keyboard)
+- [ ] Add fetch cancellation for long requests
+
+---
+
+## Final recommendation — next immediate action 🔧
+Start with a small PR that (A) implements the task status update API call in `TaskItem`, (B) formats `dueDate` with `date-fns`, and (C) adds an accessible label to the checkbox. This converts a blocked UX into a testable flow and surfaces further API contract issues quickly.
+
+---
+
+If you want, I can:
+- Open a focused PR patch that implements the status-update + date formatting + accessibility fixes (small, ready-to-review change).  
+- Or generate a prioritized issue list and starter unit tests for the core flows.
+
+Which of the two would you prefer me to do next?
