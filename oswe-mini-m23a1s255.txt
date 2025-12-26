@@ -1,0 +1,252 @@
+User: Prompt
+You are reviewing an existing frontend Todo application codebase.
+
+Please review the code and share what stands out to you.
+
+
+Title:
+Frontend Todo Application Code Review & Question Capability Evaluation
+
+
+Description:
+This task evaluates the model’s ability to collaboratively review an existing frontend Todo application codebase and naturally identify areas of uncertainty, risk, or inconsistency. The focus is on whether the model can proactively surface thoughtful, context-aware questions as part of a realistic code review process, without being explicitly instructed to ask questions. The model is expected to observe the codebase holistically, recognize missing context or implicit assumptions, and raise clarifying questions that would help align understanding, guide discussion, and improve the quality and maintainability of the application, rather than immediately proposing solutions or changes.
+
+GitHub Copilot: Quick next step: I'll read the app entry, main pages, the core task-list component, API wrapper, and package.json to understand architecture and data flow.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/HomePage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskList.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/services/api.ts)
+
+Finding: the API wrapper is read-heavy (fetchProjects/fetchTasks) and removes auth on 401, but CRUD methods and an auth UI appear missing — a potential functionality gap. Next, I'll open `TaskItem`, `ProjectPage`, `ProjectCard`, `AuthContext`, and `types` to confirm data flow, state updates, and typings.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskItem.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/ProjectPage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/ProjectCard.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/contexts/AuthContext.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/types/index.ts)
+
+## Front‑end Todo app — high‑level summary ✅
+- The codebase is **well‑structured** (clear folders, sensible component split, typed models in types).  
+- App is currently **read‑focused**: pages/components display projects/tasks with loading/empty states but many write flows are stubs or missing.  
+- Overall quality is good — clear TODOs and consistent patterns — but there are several functional gaps and implicit assumptions that need clarification before safe implementation.
+
+---
+
+## What stands out (positive + notable issues) 🔍
+- Positives
+  - Clear component boundaries: `TaskList` → `TaskItem`, `ProjectPage`, `HomePage`.
+  - Good UX scaffolding: loading/empty states, filters, basic routing (`/` and `/projects/:id`).
+  - Types are present and mostly expressive (index.ts).
+
+- Major issues / inconsistencies (with exact locations)
+  - Incomplete auth flow — **token not set** by auth context but API expects `auth_token` in localStorage  
+    - Files: AuthContext.tsx (mock `login` stores `user` only) and api.ts (reads `auth_token`).
+  - No write/update APIs implemented (create/update/delete are missing) while UI implies they exist (New Project/Task, status toggle)  
+    - Files: api.ts (only `fetch*`), TaskItem.tsx (status change is a stub).
+  - UI triggers that imply server actions are no‑ops (no optimistic update, no error UI) — risk of confusing UX  
+    - Files: TaskItem.tsx, TaskList.tsx.
+  - Error handling is only console logging; no user-facing error states/toasts or retry patterns  
+    - Files: `src/pages/*`, `src/components/*` (catch blocks only `console.error`).
+  - Date handling/formatting is inconsistent (raw `dueDate` vs `formatDistanceToNow`) — potential timezone/format bugs  
+    - Files: TaskItem.tsx, ProjectCard.tsx.
+  - No automated tests or test config in repo (unit/integration/e2e absent) — increases regression risk.
+  - Accessibility gaps: inputs/buttons lack ARIA/labels and keyboard affordances (checkboxes and filter buttons).
+
+---
+
+## Risks & likely user‑impact ⚠️
+- Broken auth in production: users may appear logged in but API calls will 401 (AuthContext ≠ API token).
+- Actions that look like they modify data (toggle, "New Task") will not persist — leads to frustrating UX.
+- Silent failures (console only) make bugs hard to detect in production.
+- Date/time shows raw strings — possible misinterpretation across locales.
+
+---
+
+## High‑value clarifying questions (these will reduce assumptions) ❓
+Please answer or point me to specs for each item below:
+
+1. Authentication
+   - Is there a real auth backend? Should `AuthProvider.login` store an `auth_token` and the API return it? (Right now `AuthContext` mocks user but doesn't set `auth_token`.)
+2. API contract & scope
+   - Which endpoints exist beyond GETs? (create/update/delete for projects/tasks, pagination, search, batch updates?)
+   - Are query params like `projectId` and `status` supported server‑side for `/tasks`?
+3. Intended UX for mutations
+   - Should status changes be optimistic (instant UI) or confirmed after server response? Any undo behavior?
+4. Error handling / observability
+   - Desired UX for errors — toasts, inline messages, global error boundary, telemetry?
+5. Dates & localization
+   - Preferred date format / timezone policy (ISO, relative, user‑local)?
+6. Accessibility & compliance
+   - Any a11y targets (WCAG level) or keyboard/navigation expectations?
+7. Testing & quality expectations
+   - Required test coverage / test types (unit + integration + e2e) and CI rules?
+8. Performance / scale
+   - Expected number of projects/tasks per user (need for pagination/virtualization)?
+
+---
+
+## Suggested short prioritized fixes (what I'd do first) 🔧
+1. Critical (blockers)
+   - Align auth: make `AuthProvider.login` store `auth_token` (or update `api` to use the same mechanism). Files: AuthContext.tsx, api.ts.
+   - Implement task status update API + UI hookup (with optimistic UX & rollback on error). Files: TaskItem.tsx, api.ts.
+   - Surface errors to users (toast or inline) instead of console only.
+2. High priority
+   - Add unit tests for `api` methods (mock axios) and for `TaskList`/`TaskItem` behaviors.
+   - Add form validation and accessible labels for task/project creation flows.
+3. Medium
+   - Consistent date formatting helper (centralize), handle missing/invalid dates gracefully.
+   - Add basic e2e flows (create task, toggle status, filter).
+4. Nice-to-have
+   - Pagination/search on `HomePage`, optimistic UI patterns for creates/edits.
+
+---
+
+## Concrete, low‑effort quick wins (can be done in a single PR) ✅
+- Fix auth-token mismatch (AuthContext sets `auth_token`) — small change, high impact.
+- Replace `console.error` with a shared `notifyError()` and show a toast for API failures.
+- Implement the `updateTaskStatus` API method and wire it into `TaskItem` (optimistic toggle + revert on failure).
+- Add one unit test for `fetchTasks` and one RTL test for `TaskItem` checkbox behavior.
+
+Referenced files for quick wins:
+- AuthContext.tsx (login/logout)
+- api.ts (add mutation endpoints)
+- TaskItem.tsx (implement handler + UI feedback)
+- add tests under `src/__tests__/`
+
+---
+
+## Example priority roadmap (recommended next PRs) 📆
+1. PR‑1 (urgent): Auth token alignment + basic error toasts + one failing test fixed. (blocks)
+2. PR‑2: Implement task/project CRUD endpoints in api.ts + wire UI for "New Task"/"New Project" (end-to-end).
+3. PR‑3: Accessibility pass + date/localization utilities + unit/e2e test coverage baseline.
+
+---
+
+## Small potential bugs I would watch for (callouts)
+- `project.status.toLowerCase()` — safe only if status is always defined. (types say required, but guard anyway.)
+- `new Date(project.updatedAt)` — will throw on invalid date strings; validate before formatting.
+- `useParams<{ id: string }>()` typing assumes `id` exists; components partially guard but strongly type more defensively.
+
+---
+
+## Offer — I can do any of the following next (pick one) ✅
+- Implement and open a PR that fixes the auth_token mismatch + adds `updateTaskStatus` with optimistic UI and tests.  
+- Create a short design doc / API contract checklist to align front/back expectations (endpoints, params, error codes, pagination).  
+- Run a focused a11y & Lighthouse checklist and produce a prioritized remediation list.
+
+Tell me which next step you prefer and I’ll produce an estimate and the first PR's patch.
+
+User: Thanks for the thorough review — really helpful.
+Authentication
+There’s no real auth backend yet. AuthProvider.login is intentionally mocked so we can unblock UI development. When real auth is added, the API will return a token and we’ll store it in localStorage, but we haven’t designed refresh/expiry flows yet.
+
+API contract & scope
+At the moment, only basic GET endpoints are stable. Create/update/delete for projects and tasks are planned, but the exact shape isn’t finalized. Filtering by projectId and status is expected to be supported server-side, but pagination and search are still open questions.
+
+Given this context, how would you continue the discussion?
+
+GitHub Copilot: Finding: your constraints (mocked auth + only stable GETs) are reasonable for frontend progress — they enable safe, incremental work while the backend contract is finalized. Next step: propose a short plan that minimizes rework and surfaces the exact backend questions you'll need answered before landing write flows. ✅
+
+## Proposed immediate direction (what I recommend next) 🔭
+1. Short‑term ( unblock dev — 1 PR )
+   - Add **safe client scaffolding** for mutations: API stubs for create/update/delete + a small feature‑flagged implementation that falls back to mock/local updates when the real API is absent.
+   - Wire **task status toggle** to an `updateTaskStatus` API (optimistic UI + rollback on error).
+   - Make the mock `AuthProvider.login` also set a placeholder `auth_token` so the request interceptor and UI behave consistently.
+   - Add one unit test (api stub) + one RTL test for `TaskItem` checkbox behavior and error rollback.
+   - Outcome: developers can build CRUD UI with low-risk, easily replaceable backend hooks.
+
+2. Mid‑term (align with backend — 1–2 PRs)
+   - Freeze a minimal API contract (see spec below).
+   - Implement real mutation wiring, error UI (toasts), and basic retries/rollback.
+   - Add integration tests and a small mock server for local dev.
+
+3. Long‑term (stability)
+   - Token refresh/expiry strategy, pagination, search, full e2e, accessibility sweep.
+
+---
+
+## Minimal API contract (proposal you can present to backend) — implementable & explicit 📡
+- GET /projects
+  - Query: ?status=active|archived&page=&limit=
+  - 200: { projects: Project[], total: number, page, limit }
+
+- GET /projects/:id
+  - 200: Project
+
+- POST /projects
+  - Body: { name, description, status? }
+  - 201: Project
+
+- PATCH /projects/:id
+  - Body: partial Project fields
+  - 200: Project
+
+- DELETE /projects/:id
+  - 204
+
+- GET /tasks
+  - Query: ?projectId=&status=&page=&limit=&q=
+  - 200: { tasks: Task[], total: number, page, limit }
+
+- POST /tasks
+  - Body: { title, description?, priority?, assigneeId?, dueDate?, projectId }
+  - 201: Task
+
+- PATCH /tasks/:id
+  - Body: partial Task (e.g., { status: 'done' })
+  - 200: Task
+
+- DELETE /tasks/:id
+  - 204
+
+- Error format (consistent)
+  - 4xx/5xx: { error: { code: string, message: string, fields?: Record<string,string> } }
+
+Include: idempotency for sensible endpoints (PATCH), timestamps in ISO 8601 with timezone, and server-side validation errors with field hints.
+
+---
+
+## UX / frontend patterns to adopt now (small, high-value) ✨
+- Optimistic updates for quick toggles (immediate UI + revert on failure with toast).
+- Centralized date formatting util; always validate before new Date(...) and show fallback.
+- User‑visible error handling (toast or inline) — no console-only failures.
+- Feature flags or environment switch so mocked vs real API paths are trivial to swap.
+
+---
+
+## Key questions to ask backend (short list to finalize contract) ❓
+- Will PATCH /tasks/:id be idempotent and return the full resource?
+- Pagination defaults: page starts at 1 or 0? default limit?
+- Sorting: default sort for tasks (dueDate, createdAt, priority)?
+- Are partial updates allowed for nested fields (assignee)?
+- Token format, expiry, and whether a refresh endpoint will exist?
+
+---
+
+## Suggested first PR (exact scope, files, acceptance criteria) ✅
+- Scope: implement auth_token in mock login + `updateTaskStatus` API + wire `TaskItem` with optimistic toggle + tests
+- Files to change:
+  - AuthContext.tsx — set `auth_token` in localStorage in mock login
+  - api.ts — add `updateTaskStatus` stub (real call if endpoint exists)
+  - TaskItem.tsx — implement handler, optimistic UI, error toast
+  - tests: `src/__tests__/TaskItem.test.tsx`, `src/__tests__/api.test.ts`
+- Acceptance criteria:
+  - Checkbox toggles UI immediately and reverts if API returns error (covered by tests)
+  - `localStorage.auth_token` present after mock login
+  - No console-only errors; user sees an error toast on failure
+
+Estimated effort: small — ~3–6 hours to implement + tests and review.
+
+---
+
+Would you like me to prepare the PR described above (auth-token + optimistic task status + tests)? If yes, I can implement it now and include the test coverage and a short README note describing the mock↔real API switch.
