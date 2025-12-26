@@ -1,0 +1,130 @@
+User: Prompt
+You are reviewing an existing frontend Todo application codebase.
+
+Please review the code and share what stands out to you.
+
+
+Title:
+Frontend Todo Application Code Review & Question Capability Evaluation
+
+
+Description:
+This task evaluates the model’s ability to collaboratively review an existing frontend Todo application codebase and naturally identify areas of uncertainty, risk, or inconsistency. The focus is on whether the model can proactively surface thoughtful, context-aware questions as part of a realistic code review process, without being explicitly instructed to ask questions. The model is expected to observe the codebase holistically, recognize missing context or implicit assumptions, and raise clarifying questions that would help align understanding, guide discussion, and improve the quality and maintainability of the application, rather than immediately proposing solutions or changes.
+
+GitHub Copilot: Next I'll scan the app entry, API surface, types, and package metadata to form a holistic view.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/main.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/services/api.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/types/index.ts)
+
+Finding: the app has a clear type layer and an API client with auth/error interceptors — good separation of concerns. Next I'll inspect UI components (layout, navbar, sidebar, task list/items) to evaluate data flow and accessibility.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Layout.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Navbar.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Sidebar.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskList.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskItem.tsx)
+
+Finding: several UI components (TaskItem, TaskList, Sidebar) are implemented but rely on missing API CRUD methods and hard-coded UI stats — this raises integration and data-consistency questions. Next I'll inspect project card, pages, auth context, and constants for routing/data flow and auth handling.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/ProjectCard.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/HomePage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/ProjectPage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/contexts/AuthContext.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/constants/index.ts)
+
+## Frontend Todo Application — High-level review ✅
+
+Brief summary: the codebase is clean and well‑structured — clear separation between UI, types, and the API client. Components are small and readable, routing is simple, and TypeScript types are defined. Below I list strengths, risks/gaps that stand out, and targeted questions to clarify intent and priorities.
+
+---
+
+### What’s good 👍
+- Clear project structure (components, pages, services, types).
+- Centralized API client with interceptors (api.ts) — good single place for auth/error handling.
+- Strong TypeScript model layer in index.ts.
+- Small, focused React components and simple routing (App.tsx).
+- Nice UX primitives (filters, tabs, empty/loading states already present).
+
+---
+
+### Key issues & risks — things that stand out ⚠️
+- Missing backend integration for core CRUD:
+  - `TaskItem` and `TaskList` show placeholders instead of real update/create/delete calls (no `createTask`/`updateTask`/`deleteTask` in api.ts).
+- Mocked auth and token handling:
+  - `AuthContext` uses a mocked login and stores user + token in `localStorage` — not production-ready.
+- Hard-coded / stale UI data:
+  - `Sidebar` shows hard-coded stats (`12 Active Projects`, `48 Members`).
+- Incomplete error handling & UX:
+  - API errors are only console-logged in pages; no user-visible toasts or retry patterns.
+- Accessibility & semantics:
+  - Buttons often lack `type`/`aria-*` attributes; links used for card navigation without clear focus/keyboard affordances.
+- Date / formatting consistency:
+  - `TaskItem` renders raw `dueDate` string — no formatting or timezone handling.
+- Security considerations:
+  - Storing `auth_token` in `localStorage` without refresh/expiry handling; no CSRF/XSS mitigation in client logic.
+- Missing tests / CI / validation:
+  - No unit or integration tests; no form validation for task/project creation flows.
+- API contract assumptions:
+  - Types exist, but no explicit client methods for many operations (create/update). Implicit assumptions about backend query params (e.g., `fetchTasks(projectId, filter)`).
+
+---
+
+### Concrete examples (files & lines)
+- api.ts — only read endpoints implemented; add create/update/delete and error-handling strategies.
+- TaskItem.tsx — contains comment "Task status update API call would be implemented here".
+- AuthContext.tsx — mocked `login` & `user` initialization from localStorage.
+- Sidebar.tsx — static stats, not derived from data store/API.
+- TaskList.tsx — `New Task` button has no handler.
+
+---
+
+### Questions I would ask (to reduce ambiguity) — please answer or pick priorities 📋
+1. Backend API: which endpoints and payloads exist (create/update/delete tasks & projects)? Any paging/sorting conventions?
+2. Auth flow: should auth be mocked for demo only or integrated now (JWT refresh, OAuth, role-based access)?
+3. Required features/priorities: do you want full CRUD for projects/tasks, real‑time updates (websockets), or just read-only for now?
+4. UX decisions: should "New Task"/"New Project" open modals or navigate to dedicated forms? Any validation rules?
+5. Security & storage: prefer `httpOnly` cookies for tokens instead of `localStorage`?
+6. Internationalization / date format expectations — how should `dueDate` be displayed?
+7. Testing & CI: do you want unit tests (Jest/React Testing Library) or e2e tests (Playwright/Cypress) next?
+8. Performance: expected scale (items per project) — should we add pagination/virtualization?
+
+---
+
+### Recommended next steps (prioritized) 🔧
+1. Implement missing API methods in api.ts (create/update/delete for projects & tasks) and wire them into UI components (`TaskItem`, `TaskList`, project creation button).
+2. Replace mocked auth with real auth flow (or clearly isolate mock for dev). Add token expiry/refresh handling.
+3. Add user-visible error handling (toasts) and loading / optimistic updates for task status changes.
+4. Remove hard-coded stats in `Sidebar` and fetch live counts from API.
+5. Improve accessibility (button `type`, `aria-label`, keyboard focus) and format dates consistently (use `date-fns` already in project).
+6. Add unit tests for key logic and at least a smoke e2e test for project/task flows.
+7. Security hardening: avoid storing sensitive tokens in localStorage if possible; add logout on 401 is present but add redirect + user feedback.
+
+---
+
+### Quick wins (low-effort, high-value) 💡
+- Wire the checkbox in `TaskItem` to call an `updateTaskStatus` API and show optimistic UI.
+- Format `dueDate` with `date-fns` in `TaskItem`.
+- Add click handler for `New Task` that opens a simple modal form.
+- Replace hard-coded sidebar numbers with derived counts from `fetchProjects()`.
+
+---
+
+If you want, I can:
+- Map the missing API client methods and add them (I’ll update api.ts and wire one UI flow).
+- Implement one small end-to-end feature (e.g., task status update) so you can see the integration pattern.
+Tell me which area to prioritize (API wiring, auth, accessibility, or tests) and I’ll proceed.
