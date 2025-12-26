@@ -1,0 +1,132 @@
+User: Prompt
+You are reviewing an existing frontend Todo application codebase.
+
+Please review the code and share what stands out to you.
+
+
+Title:
+Frontend Todo Application Code Review & Question Capability Evaluation
+
+
+Description:
+This task evaluates the model’s ability to collaboratively review an existing frontend Todo application codebase and naturally identify areas of uncertainty, risk, or inconsistency. The focus is on whether the model can proactively surface thoughtful, context-aware questions as part of a realistic code review process, without being explicitly instructed to ask questions. The model is expected to observe the codebase holistically, recognize missing context or implicit assumptions, and raise clarifying questions that would help align understanding, guide discussion, and improve the quality and maintainability of the application, rather than immediately proposing solutions or changes.
+
+GitHub Copilot: Proceeding to scan key project files to identify architecture, dependencies, and potential issues; I'll start by reading package.json, `src/*` main files and core components.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/main.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/contexts/AuthContext.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/services/api.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/types/index.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/HomePage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/pages/ProjectPage.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskList.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/TaskItem.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/ProjectCard.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Layout.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Navbar.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/src/components/Sidebar.tsx)
+
+Great — I reviewed the main app flow, auth, API service, pages, and core components. Next step: I'll summarize notable findings, risks, and ask targeted clarifying questions to resolve uncertainties.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_12_26_case1/README.md)
+
+Perfect! I found several areas worth clarifying (auth/token handling, incomplete API surface, and missing create/update flows). My next step is to list concise findings, risks, and focused questions to help prioritize next work.## Quick summary ✅
+- Small, well-structured TypeScript React app (Vite + React Router + Axios) with clear separation: `components`, `pages`, `services`, `contexts`, `types`.  
+- The app is a scaffolded Todo/Project UI with placeholders for server integration (many UI controls exist but lack backend handlers).  
+
+---
+
+## What stands out (observations & risks) 🔍
+
+### Architecture & code organization 🔧
+- **Clear structure** and single-responsibility components (Layout, Navbar, Sidebar, pages, TaskList/Item, ProjectCard).  
+- **Types** are defined in types and used across components — good for consistency.
+
+### Authentication & token handling ⚠️
+- `AuthProvider.login` stores a *mock* `user` in `localStorage` but does **not** set an `auth_token`.  
+- `logout` removes `auth_token` and `user` from `localStorage`. This mismatch suggests the real auth flow is incomplete and may lead to inconsistent behavior (e.g., API interceptor reading token that never exists).
+- API request interceptor reads `auth_token` from `localStorage` and sets `Authorization` header; response interceptor removes token on 401 but does not redirect or emit an event.
+
+Risk: Partial auth flow can cause flaky auth states, unexpected 401 handling, or confusing UI states (user present but not authenticated).
+
+### API surface & integration gaps ⚠️
+- api.ts implements read endpoints (`fetchProjects`, `fetchProject`, `fetchTasks`) but **no** create/update/delete methods (comments note they could be added).  
+- UI contains buttons for **New Project** / **New Task** and checkboxes for toggling task status, but these have no API calls implemented — purely placeholders.  
+- Error handling is very minimal (console.error only), with no user-facing error messages or retry/feedback UX.
+
+Risk: Without mutation APIs and proper error UX, the app cannot complete basic workflows and will be confusing to users.
+
+### UX, data formatting, and accessibility ⚠️
+- Dates: `ProjectCard` formats `updatedAt`, but `TaskItem` shows `task.dueDate` raw (no formatting or null handling).  
+- Inputs & buttons have minimal ARIA/labels; checkboxes and action buttons might need accessibility review.
+- No empty-state actions (e.g., “Create Project” flow from empty state is a static button without handler).
+
+### Types & data model inconsistencies 🔁
+- `Project.status` includes `'pending'` in the type, but UI filters only show `active`/`archived` (and `all`). Potential for inconsistent filtering/visibility of `'pending'` projects.
+- `fetchTasks` builds params as `{ projectId }` — ok, but relies on server interpreting that param (convention mismatch risk).
+
+### Error handling, loading states & UX 🧭
+- Loading states are text placeholders only (e.g., "Loading projects..."). No spinners or skeletons — OK for prototype, not for production.
+- No global error boundary or mechanism to surface API problems to users (e.g., network down, 500 errors).
+
+### Tooling & dev process 🛠️
+- package.json has lint script; no tests or CI configured.  
+- No mention of environment-specific configs (beyond `VITE_API_BASE_URL`), nor of CORS expectations.
+
+---
+
+## Concrete questions to resolve uncertainties (helps decide next work) ❓
+1. Authentication flow
+   - Do you plan to implement a real auth API (with tokens) soon? If yes, should `login` set an `auth_token` and handle refresh tokens?
+   - On 401, do you want the app to redirect to a login page (and show a message) or to display an inline auth modal?
+
+2. API completeness & behavior
+   - Should we implement full REST methods (create/update/delete projects and tasks), or keep the UI read-only and wire up only specific operations?
+   - Does your backend expect query params like `projectId` for tasks, or would an endpoint like `/projects/:id/tasks` be preferred?
+
+3. UX scope
+   - How important is comprehensive error UX and loading polish now (e.g., skeletons, toasts, retry)? Should we implement minimal user-facing error messages first or more advanced patterns?
+   - Any specific date/time format or timezone rules the product expects for due dates/updatedAt?
+
+4. Data model alignment
+   - Confirm `Project.status` values and desired filtering behavior (include `pending` in UI filters or map it to an existing filter?).
+
+5. Accessibility & QA
+   - Do you want an accessibility sweep (keyboard navigation, aria labels, color contrast) as part of the next iteration?
+
+6. Testing & CI
+   - Do you have plans for unit/integration tests and CI (e.g., lint + tests on PRs)? If yes, prioritization?
+
+---
+
+## Priority recommendations (small staged next steps) ✅
+1. Fix auth mismatch (high priority): make `login` set a token (or align logout to current mock), and add 401 redirect handling.  
+2. Add mutation APIs (create/update task/project, update task status) and wire up `New Task` / `New Project` and `TaskItem` status change.  
+3. Add user-facing error handling (toasts or inline messages) and improve loading UI.  
+4. Normalize date formatting across components (use `date-fns` consistently) and handle null/invalid dates.  
+5. Add basic tests (API mocks for services + component render tests) and a minimal CI pipeline.
+
+---
+
+## Final notes ✨
+- The codebase is a good, well-typed starting point. The main remaining work is **connecting** UI controls to a proper API, clarifying the auth/token contract, and adding user-facing error handling and accessibility fixes.
+- I can draft a small PR plan that (a) fixes auth flow, (b) implements task status API + optimistic update, and (c) adds basic toasts for errors if you want — let me know which area to prioritize.
+
+Would you like me to:
+1) Prepare a focused implementation plan for auth (and implement it), or  
+2) Add the task/project mutation APIs and wire up the UI for creating/updating resources?
